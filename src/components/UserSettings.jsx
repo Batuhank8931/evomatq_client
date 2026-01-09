@@ -93,7 +93,7 @@ function UserSettings() {
       </h1>
 
       {/* Users Table */}
-      <table className="table table-bordered align-middle">
+      <table className="table table-bordered align-middle table-sm">
         <thead className="table-light">
           <tr>
             <th style={{ width: "60px" }}>ID</th>
@@ -111,7 +111,7 @@ function UserSettings() {
               <td>
                 <input
                   type="text"
-                  className="form-control"
+                  className="form-control form-control-sm"
                   value={user.user_name}
                   onChange={(e) => handleChange(user.user_id, "user_name", e.target.value)}
                 />
@@ -119,14 +119,14 @@ function UserSettings() {
               <td>
                 <input
                   type="email"
-                  className="form-control"
+                  className="form-control form-control-sm"
                   value={user.email || ""}
                   onChange={(e) => handleChange(user.user_id, "email", e.target.value)}
                 />
               </td>
               <td>
                 <select
-                  className="form-select"
+                  className="form-select form-select-sm"
                   value={user.user_role}
                   onChange={(e) => handleChange(user.user_id, "user_role", e.target.value)}
                 >
@@ -136,22 +136,21 @@ function UserSettings() {
                 </select>
               </td>
               <td>
-                <div className="input-group">
+                <div className="input-group input-group-sm">
                   <input
                     type={visiblePasswords[user.user_id] ? "text" : "password"}
-                    className="form-control"
+                    className="form-control form-control-sm"
                     value={user.password || ""}
                     onChange={(e) => handleChange(user.user_id, "password", e.target.value)}
                   />
                   <button
                     type="button"
-                    className="btn btn-outline-secondary"
+                    className="btn btn-outline-secondary btn-sm"
                     onClick={() => togglePassword(user.user_id)}
                   >
                     <i
-                      className={`bi ${
-                        visiblePasswords[user.user_id] ? "bi-eye-slash" : "bi-eye"
-                      }`}
+                      className={`bi ${visiblePasswords[user.user_id] ? "bi-eye-slash" : "bi-eye"
+                        }`}
                     ></i>
                   </button>
                 </div>
@@ -171,12 +170,12 @@ function UserSettings() {
 
       {/* Add new user */}
       <div className="card p-3 my-4 shadow-sm">
-        <h5 className="mb-3">Add New User</h5>
+        <h5 className="mb-3" style={{ fontSize: "14px" }}>Add New User</h5>
         <div className="row g-3">
           <div className="col-md-3">
             <input
               type="text"
-              className="form-control"
+              className="form-control form-control-sm"
               placeholder="User Name"
               value={newUser.user_name}
               onChange={(e) => setNewUser({ ...newUser, user_name: e.target.value })}
@@ -185,7 +184,7 @@ function UserSettings() {
           <div className="col-md-3">
             <input
               type="email"
-              className="form-control"
+              className="form-control form-control-sm"
               placeholder="Email"
               value={newUser.email}
               onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
@@ -193,7 +192,7 @@ function UserSettings() {
           </div>
           <div className="col-md-2">
             <select
-              className="form-select"
+              className="form-select form-select-sm"
               value={newUser.user_role}
               onChange={(e) => setNewUser({ ...newUser, user_role: e.target.value })}
             >
@@ -206,19 +205,20 @@ function UserSettings() {
           <div className="col-md-3">
             <input
               type="password"
-              className="form-control"
+              className="form-control form-control-sm"
               placeholder="Password"
               value={newUser.password}
               onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
             />
           </div>
           <div className="col-md-1">
-            <button className="btn btn-primary w-100" onClick={handleAddUser}>
+            <button className="btn btn-primary btn-sm w-100" onClick={handleAddUser}>
               Add
             </button>
           </div>
         </div>
       </div>
+
 
       {/* Save button */}
       <div className="d-flex justify-content-end mt-4">

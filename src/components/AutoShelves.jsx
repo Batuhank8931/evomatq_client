@@ -2,17 +2,30 @@ import React, { useState, useEffect } from "react";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { useNavigate } from "react-router-dom";
 import API from "../utils/utilRequest";
+import SettingModal from "../modals/settings_modal";
+import SelectedSlot from "../modals/selected_slot_modal";
 
 function AutoShelves() {
   const navigate = useNavigate();
   const [racks, setRacks] = useState({});
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSlot, setSelectedSlot] = useState(null); // For modal
+  const [showModal, setShowModal] = useState(false);
+  const [rackId, setRackId] = useState(false);
+
+  const handleOpen = (rack) => {
+    setRackId(rack);
+    setShowModal(true);
+  };
+
+  const handleClose = () => setShowModal(false);
+
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         const response = await API.rack_data();
+
         const allSlots = response.data;
 
         const racks = allSlots.reduce((acc, item) => {
@@ -116,6 +129,12 @@ function AutoShelves() {
                   <h5 className="fw-bold mb-0">Rack {rack}</h5>
                   <button
                     className="btn btn-sm btn-outline-primary"
+                    onClick={() => handleOpen(rack)} // ✅ arrow function ile çağır
+                  >
+                    Settings
+                  </button>
+                  <button
+                    className="btn btn-sm btn-outline-primary"
                     onClick={() => navigate(`/rackdetail/${rack}`)}
                   >
                     Manage
@@ -134,15 +153,32 @@ function AutoShelves() {
                           <button
                             key={slot.id}
                             className="drawer text-center flex-grow-1 p-2 rounded position-relative border-0"
-                            style={{ backgroundColor: slot.color, color: "black" }} // text color set here
+                            style={{ backgroundColor: slot.color, color: "black" }}
                             onClick={() => setSelectedSlot(slot)}
                           >
                             <div className="fw-bold small">{slot.product_code}</div>
-                            <div style={{ fontSize: "0.75rem", color: "black" }}>{slot.quantity} pcs</div> {/* override text-muted */}
+
+                            <div style={{ fontSize: "0.75rem", color: "black" }}>
+                              {slot.quantity} pcs
+                            </div>
+                            {slot.unit_weight_gram === null && (
+                              <div
+                                role="button"
+                                className="position-absolute top-0 end-0 m-1 btn btn-warning btn-sm rounded-circle p-0"
+                                style={{ width: "18px", height: "18px", fontSize: "12px" }}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  alert("UNDEFINED PRODUCT");
+                                }}
+                              >
+                                !
+                              </div>
+                            )}
+
                           </button>
                         ))}
-
                       </div>
+
                     </div>
                   ))}
                 </div>
@@ -153,114 +189,20 @@ function AutoShelves() {
       </div>
 
       {selectedSlot && (
-        <div
-          className="modal fade show"
-          style={{ display: "block", backgroundColor: "rgba(0,0,0,0.5)" }}
-          tabIndex="-1"
-          role="dialog"
-          onClick={() => setSelectedSlot(null)}
-        >
-          <div
-            className="modal-dialog"
-            role="document"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="modal-content">
-              <div className="modal-header">
-                <h5 className="modal-title">{selectedSlot.rfid}</h5>
-                <button
-                  type="button"
-                  className="btn-close"
-                  onClick={() => setSelectedSlot(null)}
-                />
-              </div>
-              <div className="modal-body">
-                {/* Product Code */}
-                <div className="mb-2">
-                  <label className="form-label">Product Code:</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    value={selectedSlot.product_code}
-                    onChange={(e) =>
-                      setSelectedSlot({ ...selectedSlot, product_code: e.target.value })
-                    }
-                  />
-                </div>
-                {/* Description */}
-                <div className="mb-2">
-                  <label className="form-label">Description:</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    value={selectedSlot.description}
-                    onChange={(e) =>
-                      setSelectedSlot({ ...selectedSlot, description: e.target.value })
-                    }
-                  />
-                </div>
-                {/* Quantity */}
-                <div className="mb-2">
-                  <label className="form-label">Quantity:</label>
-                  <input
-                    type="number"
-                    className="form-control"
-                    value={selectedSlot.quantity}
-                    onChange={(e) =>
-                      setSelectedSlot({ ...selectedSlot, quantity: e.target.value })
-                    }
-                  />
-                </div>
-                {/* Unit Weight */}
-                <div className="mb-2">
-                  <label className="form-label">Unit Weight:</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    value={selectedSlot.unit_weight_gram}
-                    onChange={(e) =>
-                      setSelectedSlot({ ...selectedSlot, unit_weight_gram: e.target.value })
-                    }
-                  />
-                </div>
-                {/* Standard */}
-                <div className="mb-2">
-                  <label className="form-label">Standard:</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    value={selectedSlot.standard}
-                    onChange={(e) =>
-                      setSelectedSlot({ ...selectedSlot, standard: e.target.value })
-                    }
-                  />
-                </div>
-              </div>
-              <div className="modal-footer">
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => setSelectedSlot(null)}
-                >
-                  Close
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={async () => {
-                    // Call the API here
-                    await handleSave(selectedSlot);
-                    setSelectedSlot(null);
-                  }}
-                >
-                  Save Changes
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <SelectedSlot
+          selectedSlot={selectedSlot}
+          setSelectedSlot={setSelectedSlot}
+          handleSave={handleSave}
+        />
+
       )}
 
+      {/* Modal */}
+      <SettingModal
+        show={showModal}
+        handleClose={handleClose}
+        rack={rackId} // Rack ID veya adı buradan geçiyor
+      />
 
     </div>
   );
