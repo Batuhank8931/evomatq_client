@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import API from "../utils/utilRequest";
-import AddItemModal from "../modals/add_item_modal";
 import Excel from "../assets/icons/excel.png";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
@@ -18,29 +17,73 @@ function RackDetail() {
 
 
   // toggleFlash fonksiyonu
-  const toggleFlash = (id) => {
+  // flashingSlots örneği:
+  // {
+  //   12: 1,
+  //   15: 3
+  // }
+
+  const toggleFlash = async (id) => {
+    const slotState = flashingSlots[id] || {};
+    const currentStatus = !!slotState[1];
+
+    // 🔥 SADECE REQUEST İÇİN
+    const requestState = !currentStatus;
+
+    // ✅ flashlight STATE'İNE DOKUNMADAN
     setFlashingSlots((prev) => ({
       ...prev,
-      [id]: !prev[id], // true ise false, false ise true yap
+      [id]: {
+        ...prev[id],
+        1: requestState,
+      },
     }));
+
+    const body = {
+      id,
+      light: 1,
+      state: requestState, // ✅ doğru değer
+    };
+
+
+    try {
+      await API.get_flash_light(body);
+    } catch (error) {
+      console.error("Error getting data:", error);
+    }
   };
 
   useEffect(() => {
+    let intervalId;
+
     const fetchData = async () => {
       try {
         const response = await API.rack_data();
         const allSlots = response.data;
+
         const rackSlots = allSlots
           .filter((item) => item.rack === Number(rackNumber))
           .map((slot) => ({ ...slot, isEdited: false }));
+
         setRows(rackSlots);
-        setFilteredRows(rackSlots); // 🧩 initialize filter
+        setFilteredRows(rackSlots);
       } catch (error) {
         console.error("Error getting data:", error);
       }
     };
+
+    // ilk yüklemede hemen çalışsın
     fetchData();
+
+    // 5 saniyede bir çalışsın
+    intervalId = setInterval(fetchData, 5000);
+
+    // cleanup (component unmount / rackNumber değişince)
+    return () => {
+      clearInterval(intervalId);
+    };
   }, [rackNumber]);
+
 
 
 
@@ -67,16 +110,11 @@ function RackDetail() {
       const payload = {
         product_code: slot.product_code,
         description: slot.description,
-        standard: slot.standard,
-        unit_weight_gram: Number(slot.unit_weight_gram) || 0,
-        quantity: Number(slot.quantity) || 0,
-        total_weight_kg:
-          ((Number(slot.unit_weight_gram) || 0) * (Number(slot.quantity) || 0)) /
-          1000,
+        standard: slot.standard
       };
 
       await API.update_rack(slot.id, payload);
-      alert(`Tray ${slot.id} updated successfully ✅`);
+      alert(`Slot ${slot.id} updated successfully ✅`);
 
       // update local state (reset isEdited)
       setRows((prev) =>
@@ -97,7 +135,7 @@ function RackDetail() {
 
     try {
       await API.delete_rack(id);
-      alert(`Tray ${id} deleted successfully ✅`);
+      alert(`Slot ${id} deleted successfully ✅`);
 
       setRows((prev) => prev.filter((r) => r.id !== id));
       setFilteredRows((prev) => prev.filter((r) => r.id !== id));
@@ -145,7 +183,7 @@ function RackDetail() {
   };
   const headers = [
     { label: "Level", key: "level" },
-    { label: "Tray", key: "id" },
+    { label: "Slot", key: "slot" },
     { label: "RFID", key: "rfid" },
     { label: "Product Code", key: "product_code" },
     { label: "Description", key: "description" },
@@ -231,56 +269,66 @@ function RackDetail() {
 
           <tbody>
             {filteredRows.map((slot) => {
-              const isFlashing = flashingSlots[slot.id] || false; // <--- burada doğru
+              const isFlashing = !!(
+                flashingSlots[slot.id] === true ||
+                flashingSlots[slot.id]?.[1] === true
+              );
+
               return (
                 <tr key={slot.id}>
                   <td>{slot.level}</td>
-                  <td className="fw-bold text-uppercase">{slot.id}</td>
+                  <td className="fw-bold text-uppercase">{slot.slot}</td>
                   <td>{slot.rfid}</td>
                   <td>
                     <input
                       className="form-control form-control-sm text-center"
-                      value={slot.product_code}
-                      onChange={(e) => handleChange(slot.id, "product_code", e.target.value)}
+                      value={slot.product_code || ""}
+                      disabled={!slot.product_code}
+                      onChange={(e) =>
+                        handleChange(slot.id, "product_code", e.target.value)
+                      }
                     />
                   </td>
+
                   <td>
                     <input
                       className="form-control form-control-sm text-center"
-                      value={slot.description}
-                      onChange={(e) => handleChange(slot.id, "description", e.target.value)}
+                      value={slot.description || ""}
+                      disabled={!slot.description}
+                      onChange={(e) =>
+                        handleChange(slot.id, "description", e.target.value)
+                      }
                     />
                   </td>
+
                   <td>
                     <input
                       className="form-control form-control-sm text-center"
                       value={slot.standard || ""}
-                      onChange={(e) => handleChange(slot.id, "standard", e.target.value)}
+                      disabled={!slot.standard}
+                      onChange={(e) =>
+                        handleChange(slot.id, "standard", e.target.value)
+                      }
                     />
+                  </td>
+
+                  <td>
+                    {slot.unit_weight_gram}
                   </td>
                   <td>
-                    <input
-                      className="form-control form-control-sm text-center"
-                      value={slot.unit_weight_gram}
-                      onChange={(e) => handleChange(slot.id, "unit_weight_gram", e.target.value)}
-                    />
+                    {slot.quantity}
                   </td>
-                  <td>
-                    <input
-                      className="form-control form-control-sm text-center"
-                      value={slot.quantity}
-                      onChange={(e) => handleChange(slot.id, "quantity", e.target.value)}
-                    />
-                  </td>
-                  <td>{((slot.unit_weight_gram || 0) * (slot.quantity || 0) / 1000).toFixed(2)}</td>
+                  <td>{(slot.total_weight_kg || 0)}</td>
                   <td>
                     <button
                       className={`btn btn-sm text-white ${isFlashing ? "flash-red" : ""}`}
                       style={{ backgroundColor: "#002B5B" }}
+                      disabled={!slot.rfid}
                       onClick={() => toggleFlash(slot.id)}
                     >
                       Flash
                     </button>
+
                   </td>
                   <td>
                     <button
@@ -293,12 +341,6 @@ function RackDetail() {
                       }}
                     >
                       Save
-                    </button>
-                    <button
-                      className="btn btn-sm btn-warning text-white"
-                      onClick={() => handleDelete(slot.id)}
-                    >
-                      Delete
                     </button>
                   </td>
                 </tr>
