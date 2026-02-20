@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build_exe": "pkg main.js --targets node18-win-x64 --output client.exe",
     "preview": "vite preview",
     "start-server": "node main.js",
     "build-exe": "pkg main.js --targets node18-win-x64 --output client.exe"

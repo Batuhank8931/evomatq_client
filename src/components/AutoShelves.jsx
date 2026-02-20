@@ -56,11 +56,16 @@ function AutoShelves() {
         product_code: slot.product_code,
         description: slot.description,
         standard: slot.standard,
-        unit_weight_gram: Number(slot.unit_weight_gram) || 0,
-        quantity: Number(slot.quantity) || 0,
-        total_weight_kg:
-          ((Number(slot.unit_weight_gram) || 0) * (Number(slot.quantity) || 0)) / 1000,
+        rfid: slot.rfid || null,
+
+        ...(slot.unit_weight_gram != null &&
+          slot.unit_weight_gram !== "" &&
+          Number(slot.unit_weight_gram) !== 0 &&
+          !Number.isNaN(Number(slot.unit_weight_gram)) && {
+          unit_weight_gram: Number(slot.unit_weight_gram),
+        }),
       };
+
 
       await API.update_rack(slot.id, payload);
       alert(`Tray ${slot.id} updated successfully ✅`);

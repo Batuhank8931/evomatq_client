@@ -28,24 +28,46 @@ const CalibrationStepsModal = ({ selectedSlot, onClose, onFinish }) => {
 		try {
 			setLoading(true);
 
+			const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
 			// Step 1 – sadece bilgi, backend çağrısı yok
 			if (step === 1) {
+				const body = { id: selectedSlot.id, rfid: selectedSlot.rfid, step: 1 };
+				const response = await API.calibration(body);
+
+				if (!response || response?.data?.success === false) {
+					throw new Error("Step 2 failed");
+				}
 				setStep(2);
 				return;
 			}
 
 			// Step 2 – backend çağrısı
 			if (step === 2) {
-				const body = { id: selectedSlot.id, rfid: selectedSlot.rfid };
+				// UI zaten processing gösteriyor varsayıyoruz
+
+				// 1️⃣ 10 saniye bekle
+				await delay(10000);
+
+				// 2️⃣ Backend’e gönder
+				const body = {
+					id: selectedSlot.id,
+					rfid: selectedSlot.rfid,
+					step: 2
+				};
+
 				const response = await API.calibration(body);
 
+				// 3️⃣ Hata kontrolü
 				if (!response || response?.data?.success === false) {
 					throw new Error("Step 2 failed");
 				}
 
+				// 4️⃣ Kalibrasyon bitti
 				setStep(3);
 				return;
 			}
+
 		} catch (error) {
 			console.error(error);
 		} finally {
@@ -141,7 +163,7 @@ const CalibrationStepsModal = ({ selectedSlot, onClose, onFinish }) => {
 								</h6>
 								<p className="mb-2">Please empty the rack completely.</p>
 								<small className="text-muted">
-									When the rack is empty, press <b>OK</b>.
+									When the rack is empty, press <b>OK</b> to start.
 								</small>
 
 								{/* spinner loading ise */}
@@ -160,7 +182,7 @@ const CalibrationStepsModal = ({ selectedSlot, onClose, onFinish }) => {
 								<h6 className="fw-bold mb-3">
 									<i className="bi bi-speedometer2 me-2"></i> Step 2 – Measuring
 								</h6>
-								<p className="mb-2">Start Calibration</p>
+								<p className="mb-2">Please place the calibration weight on the shelf and press <b>OK</b></p>
 
 								{/* spinner loading ise */}
 								{loading && (
