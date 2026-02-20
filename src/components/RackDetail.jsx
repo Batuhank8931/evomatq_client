@@ -110,7 +110,8 @@ function RackDetail() {
       const payload = {
         product_code: slot.product_code,
         description: slot.description,
-        standard: slot.standard
+        standard: slot.standard,
+        rfid: slot.rfid
       };
 
       await API.update_rack(slot.id, payload);

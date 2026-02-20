@@ -21,11 +21,12 @@ async function getUrls() {
     const config = await loadConfig();
     const baseUrl = `http://${config.API_HOST}:${config.API_PORT}/api/`;
     const AuthUrl = `http://${config.API_HOST}:${config.API_PORT}/auth/`;
+    //const baseUrl = " http://192.168.1.7:3008/api/"
+    //const AuthUrl = " http://192.168.1.7:3008/auth/"
     return { baseUrl, AuthUrl };
 }
 
-//const baseUrl = " http://192.168.1.7:3008/api/"
-//const AuthUrl = " http://192.168.1.7:3008/auth/"
+
 
 // Headers
 async function headersLogin() {
@@ -192,6 +193,14 @@ const API = {
         const { baseUrl } = await getUrls();
         return axios.post(`${baseUrl}calibration`, body, { headers: await headersAuth() });
     },
+    getallrfids: async () => {
+        const { baseUrl } = await getUrls();
+        return axios.get(`${baseUrl}getallrfids`, { headers: await headersAuth() });
+    },
+    getproductbyrfid: async (body) => {
+        const { baseUrl } = await getUrls();
+        return axios.post(`${baseUrl}getproductbyrfid`, body, { headers: await headersAuth() });
+    }
 };
 
 export default API;

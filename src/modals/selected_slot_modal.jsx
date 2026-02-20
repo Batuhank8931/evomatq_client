@@ -1,5 +1,5 @@
 // selected_slot_modal.jsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import NewProductStepsModal from "./new_product_steps_modal";
 import CalibrationStepsModal from "./calibration_steps_modal";
 import API from "../utils/utilRequest";
@@ -10,6 +10,10 @@ const SelectedSlot = ({ selectedSlot, setSelectedSlot, handleSave }) => {
 	const [shownew_product, setShownew_product] = useState(false);
 	const [showCalibrationt, setShowCalibrationt] = useState(false);
 	const [saving, setSaving] = useState(false);
+	const [selectedRfid, setSelectedRfid] = useState(null);
+	const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
+	const [rfidList, setRfIdList] = useState([]);
 
 	const isEmpty = !selectedSlot?.rfid;
 	const needsnew_product =
@@ -21,6 +25,54 @@ const SelectedSlot = ({ selectedSlot, setSelectedSlot, handleSave }) => {
 		setSaving(false);
 		setSelectedSlot(null);
 	};
+
+	const restoreFromRfid = async (rfid) => {
+		const response = await API.getproductbyrfid({ rfid });
+		console.log(response.data)
+		const selectedrfid = response.data
+		setSelectedSlot({
+			...selectedSlot,
+			product_code: selectedrfid.product_code,
+			description: selectedrfid.description,
+			unit_weight_gram: selectedrfid.unit_weight_gram,
+			standard: selectedrfid.standard,
+			rfid:selectedSlot.rfid
+		})
+
+		setSelectedRfid(rfid);
+		console.log("Restoring from:", rfid);
+	};
+
+	const fetchrfids = async () => {
+		try {
+			const response = await API.getallrfids();
+
+			const allRfIds = response.data;
+
+			setRfIdList(allRfIds)
+
+		} catch (error) {
+			console.error("Error getting data:", error);
+		}
+	};
+
+
+	useEffect(() => {
+		if (needsnew_product) {
+			fetchrfids();
+		}
+
+		const handleClickOutside = (e) => {
+			if (!e.target.closest(".dropdown")) {
+				setIsDropdownOpen(false);
+			}
+		};
+
+		document.addEventListener("click", handleClickOutside);
+
+		return () => document.removeEventListener("click", handleClickOutside);
+	}, [isEmpty]);
+
 
 	return (
 		<div
@@ -73,18 +125,69 @@ const SelectedSlot = ({ selectedSlot, setSelectedSlot, handleSave }) => {
 							{needsnew_product && (
 								<div className="alert alert-warning rounded-0 text-center mb-0">
 									<strong>New Product required!</strong>
-									<div className="mt-2">
+
+									<div className="d-flex justify-content-center gap-2 mt-3">
+
+										{/* Add New Product */}
 										<button
 											className="btn btn-warning btn-sm px-4"
 											onClick={() => setShownew_product(true)}
 										>
 											Start to Add New Product
 										</button>
+
+										{/* Restore Dropdown */}
+										<div className="dropdown" style={{ position: "relative" }}>
+											<button
+												className="btn btn-outline-warning btn-sm px-4"
+												type="button"
+												onClick={() => setIsDropdownOpen((prev) => !prev)}
+											>
+												{selectedRfid ? selectedRfid : "Restore From Existed rfId"}
+												<span className="ms-2">▾</span>
+											</button>
+
+											{isDropdownOpen && (
+												<ul
+													className="dropdown-menu shadow"
+													style={{
+														display: "block",
+														position: "absolute",
+														top: "110%",
+														left: 0,
+														right: 0,
+														zIndex: 9999,
+													}}
+												>
+													{rfidList.length === 0 && (
+														<li className="dropdown-item text-muted small">
+															No RFID found
+														</li>
+													)}
+
+													{rfidList.map((rfid, index) => (
+														<li key={index}>
+															<button
+																className="dropdown-item"
+																onClick={() => {
+																	restoreFromRfid(rfid);
+																	setIsDropdownOpen(false); // dropdown kapanır
+																}}
+															>
+																{rfid}
+															</button>
+														</li>
+													))}
+												</ul>
+											)}
+										</div>
+
+
+
 									</div>
 								</div>
+
 							)}
-
-
 
 							< div className="modal-body px-4 py-4">
 								<div className="row g-3">
